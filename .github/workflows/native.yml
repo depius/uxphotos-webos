@@ -1,0 +1,62 @@
+name: Native build and package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the pinned PlxNative foundation
+        shell: bash
+        run: |
+          upstream=$(sed -n 's/^repository=//p' upstream/plxnative.lock)
+          revision=$(sed -n 's/^revision=//p' upstream/plxnative.lock)
+          git init -q "$RUNNER_TEMP/plxnative"
+          git -C "$RUNNER_TEMP/plxnative" fetch --depth=1 "$upstream" "$revision"
+          test "$(git -C "$RUNNER_TEMP/plxnative" rev-parse FETCH_HEAD)" = "$revision"
+          git -C "$RUNNER_TEMP/plxnative" show FETCH_HEAD:LICENSING.md | grep -q GPL-3.0-or-later
+      - name: Install desktop prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-2.0-0 xvfb xauth ffmpeg llvm
+          rustup toolchain install 1.89.0 --profile minimal -c rustfmt -c clippy -t armv7-unknown-linux-gnueabi
+          cargo fetch --locked
+          mkdir -p .tools
+          curl --fail --show-error --silent --location --retry 3 https://ffmpeg.org/releases/ffmpeg-7.1.6.tar.xz -o .tools/ffmpeg-7.1.6.tar.xz
+      - name: Install pinned Zig
+        run: |
+          mkdir -p .tools
+          curl --fail --show-error --silent --location --retry 3 https://ziglang.org/download/0.14.1/zig-x86_64-linux-0.14.1.tar.xz -o .tools/zig.tar.xz
+          echo '24aeeec8af16c381934a6cd7d95c807a8cb2cf7df9fa40d359aa884195c4716c  .tools/zig.tar.xz' | sha256sum --check
+          tar -xf .tools/zig.tar.xz -C .tools
+      - name: Lint, test and build the native simulator
+        run: |
+          python3 scripts/build.py check --offline
+          python3 scripts/build.py desktop --offline
+          mkdir -p dist
+          xvfb-run --auto-servernum --server-args='-screen 0 1920x1080x24 +extension GLX' ./target/release/uxphotos --capture dist/screenshots --state-dir dist/sim-state
+          xvfb-run --auto-servernum --server-args='-screen 0 1920x1080x24 +extension GLX' ./target/release/uxphotos --benchmark 30 --state-dir dist/sim-state > dist/desktop-benchmark.json
+          cp target/release/uxphotos dist/uxphotos-desktop-linux
+      - name: Cross-build and verify the ARM package
+        run: |
+          python3 scripts/test_legacy_elf.py
+          python3 scripts/build.py arm --offline
+          python3 scripts/package.py
+          python3 scripts/source_bundle.py
+      - name: Upload native artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: uxphotos-native-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            dist/com.github.depius.uxphotos_*_arm.ipk
+            dist/com.github.depius.uxphotos_*_arm.ipk.sha256
+            dist/uxphotos-source-*.tar.gz

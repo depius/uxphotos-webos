@@ -1,0 +1,15 @@
+{
+  "id": "com.github.depius.uxphotos",
+  "version": "1.0.30",
+  "vendor": "depius",
+  "title": "UxPhotos",
+  "appDescription": "Local-first, open-source Synology Photos client. No telemetry, analytics, tracking, advertising or automatic crash reporting.",
+  "type": "native",
+  "main": "uxphotos.bin",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#101319",
+  "splashBackground": "splash.png",
+  "transparent": true,
+  "requiredMemory": 160
+}

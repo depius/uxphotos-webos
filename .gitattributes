@@ -1,0 +1,19 @@
+* text=auto
+*.rs text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+*.yml text eol=lf
+*.toml text eol=lf
+*.jpg binary
+*.png binary
+*.mp4 binary
+*.mov binary
+*.mkv binary
+*.webm binary
+*.avi binary
+*.h264 binary
+*.au binary
+*.pcm binary
+*.ttf binary
+licenses/crate-supplements/** -text whitespace=-blank-at-eol

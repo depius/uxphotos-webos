@@ -1,0 +1,11 @@
+.research/
+.tools/
+target/
+dist/
+__pycache__/
+*.local.json
+*.log
+.env
+.env.*
+!*.env.example
+!.env.example
